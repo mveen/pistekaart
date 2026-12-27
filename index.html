@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Pistekaart</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b3a6f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icoon.png">
+<link rel="apple-touch-icon" href="icoon.png">
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+<div id="kaart" aria-label="Pistekaart met de locaties van het gezin">
+  <div id="vlak"><img id="plaat" alt="" draggable="false"></div>
+  <div id="punten"></div>
+  <p id="laden" role="status">Kaart laden…</p>
+  <div id="zoom">
+    <button id="plus" aria-label="Inzoomen">+</button>
+    <button id="min" aria-label="Uitzoomen">−</button>
+    <button id="allen" aria-label="Toon iedereen">Alle</button>
+  </div>
+</div>
+<section id="paneel" hidden>
+  <p id="melding" role="status" hidden></p>
+  <ul id="lijst"></ul>
+  <div id="knoppen">
+    <button id="deel" class="hoofd">Deel mijn locatie</button>
+    <button id="link">Gezinslink</button>
+  </div>
+  <button id="autoknop">Automatisch delen, ook met scherm uit</button>
+  <p id="voet"><span id="net">Verbinden…</span> Plek op de tekening is een schatting. <button id="wissel" class="tekst">Ik ben iemand anders</button></p>
+  <p class="bron">Kaartgegevens © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+</section>
+<dialog id="wie"><h1>Wie ben jij?</h1><p>Deze telefoon deelt pas een locatie als je zelf op de knop drukt.</p><div id="namen"></div></dialog>
+<dialog id="auto"><h1>Automatisch delen</h1>
+<p>De gratis app OwnTracks (open source) stuurt de plek van <b id="otnaam"></b> ongeveer elke 2 minuten door, ook met het scherm uit. Doe dit op de telefoon van die persoon zelf.</p>
+<ol>
+<li>Installeer OwnTracks: <a href="https://play.google.com/store/apps/details?id=org.owntracks.android" target="_blank" rel="noopener">Android</a> of <a href="https://apps.apple.com/app/owntracks/id692424691" target="_blank" rel="noopener">iPhone</a>.</li>
+<li>Open de app en sta locatie toe: <b>Altijd toestaan</b>, met precieze locatie.</li>
+<li>Kom hier terug en <a id="otstel" class="stel">Stel OwnTracks in</a> Bevestig daarna in de app.</li>
+<li>Weigert Android dat? Zet dan in OwnTracks bij Instellingen, Geavanceerd de optie <b>Allow external configuration</b> aan en probeer stap 3 opnieuw.</li>
+<li>Zet voor OwnTracks de batterijbesparing van Android uit.</li>
+</ol>
+<p>Stoppen doe je in OwnTracks zelf. Verwijder de app na de vakantie.</p>
+<button id="autodicht">Sluiten</button></dialog>
+<dialog id="fout"><h1>Open de gezinslink</h1><p id="fouttekst">Deze pagina werkt alleen met de volledige link die je van je gezin hebt gekregen.</p></dialog>
+<script src="nacl.min.js"></script>
+<script src="mqtt.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
