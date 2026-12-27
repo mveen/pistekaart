@@ -11,6 +11,8 @@ const b64 = {
   uit: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
 };
 let D, aes, kamer, otSleutel, sleutelTekst, ik = null, klanten = [];
+const OT_VERS = 15 * MIN; // zo lang geldt een OwnTracks-bericht als 'staat aan'
+const ot = {};             // laatste OwnTracks-plek per persoon
 const stand = {};          // laatste bericht per persoon
 let delen = false, wacht = null, slot = null, laatst = null, verzonden = 0, gpsFout = '';
 
@@ -226,9 +228,15 @@ function lijst() {
   const aan = klanten.filter(k => k.werkt).length;
   $('net').textContent = aan ? 'Verbonden.' : navigator.onLine === false ? 'Geen internet.' : 'Verbinden…';
   const n = D.mensen.filter((_, i) => stand[i]?.la !== undefined).length;
-  $('kort').textContent = gpsFout ? 'Je locatie delen lukt niet' : (n ? `${n} van ${D.mensen.length} op de kaart` : 'Niemand deelt nu') + (delen ? ' · jij deelt' : '');
+  $('kort').textContent = gpsFout ? 'Je locatie delen lukt niet' : (n ? `${n} van ${D.mensen.length} op de kaart` : 'Niemand deelt nu') + (delen || (ik !== null && otAan(ik)) ? ' · jij deelt' : '');
   let m = gpsFout;
   if (!m && delen && !laatst) m = 'Gps zoeken. Dit lukt het best buiten.';
+  const app = ik !== null && otAan(ik), A = $('autoknop');
+  A.textContent = app ? `✓ Automatisch delen staat aan (${leeftijd(ot[ik].t)})`
+    : ot[ik] ? `Automatisch delen: laatste bericht ${leeftijd(ot[ik].t)}`
+    : opslag.lees('ot') === String(ik) ? 'Automatisch delen: wacht op OwnTracks…' : 'Automatisch delen, ook met scherm uit';
+  A.classList.toggle('aan', app);
+  if (!m && app) m = delen ? 'OwnTracks deelt je locatie, ook met het scherm uit. Je kunt hier op Stop met delen tikken.' : 'OwnTracks deelt je locatie, ook met het scherm uit. Stoppen doe je in die app.';
   if (!m && delen) m = 'Je locatie wordt gedeeld zolang deze pagina open is en het scherm aan blijft. Scherm uit? Kies Automatisch delen.';
   $('melding').hidden = !m; $('melding').textContent = m;
 }
@@ -236,6 +244,7 @@ function ververs() { lijst(); teken(); }
 
 /* ---------- uitwisselen ---------- */
 const topic = i => `pk/${kamer}/${i}`, otTopic = i => `pk/${kamer}/o${i}`;
+const otAan = i => !!ot[i] && Date.now() - ot[i].t < OT_VERS;
 // Bericht van de OwnTracks-app: base64(nonce + secretbox)
 function ontvangOt(i, bericht, k) {
   let o; const enc = new TextEncoder();
@@ -246,7 +255,11 @@ function ontvangOt(i, bericht, k) {
   if (o._type !== 'location' || !Number.isFinite(o.tst)) return;
   // OwnTracks laat berichten niet zelf vervallen; wis ze daarom na 2 uur
   if (Date.now() - o.tst * 1000 > BEWAAR_S * 1000) return k?.publish(otTopic(i), '', { qos: 1, retain: true });
-  verwerk(i, { t: o.tst * 1000, la: o.lat, lo: o.lon, ac: Number.isFinite(o.acc) ? o.acc : 0, app: 1 });
+  const p = { t: o.tst * 1000, la: o.lat, lo: o.lon, ac: Number.isFinite(o.acc) ? o.acc : 0 };
+  if (!Number.isFinite(p.la) || !Number.isFinite(p.lo) || p.t > Date.now() + 5 * MIN) return;
+  if (!ot[i] || p.t > ot[i].t) ot[i] = p;
+  if (stand[i]?.stop && otAan(i)) delete stand[i];   // op de pagina gestopt, maar OwnTracks deelt nog
+  verwerk(i, p); ververs();
 }
 async function ontvang(t, bericht) {
   const n = /\/o(\d)$/.exec(t);
@@ -259,7 +272,7 @@ async function ontvang(t, bericht) {
 function verwerk(i, o) {
   if (!Number.isFinite(o.t) || o.t > Date.now() + 5 * MIN || Date.now() - o.t > BEWAAR_S * 1000) return;
   if (stand[i] && stand[i].t >= o.t) return;
-  if (o.stop) stand[i] = { t: o.t };
+  if (o.stop) stand[i] = otAan(i) ? { ...ot[i], ...plaats(ot[i].la, ot[i].lo) } : { t: o.t, stop: 1 };
   else {
     if (!Number.isFinite(o.la) || !Number.isFinite(o.lo)) return;
     stand[i] = { ...o, ...plaats(o.la, o.lo) };
@@ -369,7 +382,7 @@ async function start() {
   $('link').onclick = deelLink; $('wissel').onclick = kiesWie;
   $('autoknop').onclick = toonAuto; // Sluiten gaat via de browser zelf (method=dialog), dus ook als het script even stilstaat na het wisselen van app
   $('auto').addEventListener('click', e => { if (e.target === $('auto')) $('auto').close(); });
-  $('otstel').addEventListener('click', () => setTimeout(() => $('auto').close(), 300));
+  $('otstel').addEventListener('click', () => { opslag.zet('ot', String(ik)); lijst(); setTimeout(() => $('auto').close(), 300); });
   if (ik === null) kiesWie();
   if (opslag.lees('delen') && ik !== null) startDelen();
   document.addEventListener('visibilitychange', () => {
@@ -379,6 +392,7 @@ async function start() {
   });
   addEventListener('online', () => klanten.forEach(k => { if (!k.connected) k.reconnect(); }));
   setInterval(() => {
+    for (const i in ot) if (Date.now() - ot[i].t > BEWAAR_S * 1000) delete ot[i];
     for (const i in stand) if (Date.now() - stand[i].t > BEWAAR_S * 1000) delete stand[i];
     if (delen && Date.now() > D.einde) stopDelen();
     ververs();

@@ -1,5 +1,5 @@
 // Bewaart de pagina op de telefoon, zodat hij ook met slecht bereik opent.
-const V = 'pk-1b41915122', B = ['./', 'app.js', 'stijl.css', 'mqtt.min.js', 'nacl.min.js', 'gegevens.bin', 'kaart.bin', 'icoon.png', 'manifest.webmanifest'];
+const V = 'pk-29482331a1', B = ['./', 'app.js', 'stijl.css', 'mqtt.min.js', 'nacl.min.js', 'gegevens.bin', 'kaart.bin', 'icoon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(B.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('pk-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -53,3 +53,4 @@ dialog h1{margin:0 0 8px;font-size:24px}
 .stel{display:block;margin:8px 0;padding:12px;border-radius:10px;background:var(--blauw);color:#fff;font-weight:700;text-align:center;text-decoration:none}
 #autodicht{width:100%}
 @media(prefers-reduced-motion:reduce){#inhoud{transition:none}}
+#autoknop.aan{background:#dcefe3;color:#0a4f2c;font-weight:600}
