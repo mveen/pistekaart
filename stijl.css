@@ -18,9 +18,13 @@ svg.draad{z-index:1}.stip{z-index:2}.speld{z-index:3}
 .speld small{font-weight:500;font-size:13px}
 .speld.oud{background:#fff;color:var(--k);border-color:var(--k)}
 svg.draad{position:absolute;inset:0;width:100%;height:100%}
-#zoom{z-index:5;position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));display:grid;gap:8px}
+#zoom{z-index:5;position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:grid;gap:8px}
 #zoom button{min-width:48px;height:48px;padding:0 8px;background:#fff;font-size:22px;box-shadow:0 1px 4px #0005}
 #zoom #allen{font-size:15px}
+#vol svg{display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#vol .in,.vol #vol .uit{display:none}.vol #vol .in{display:inline}
+.vol #paneel{display:none}
+@media(max-height:500px){#zoom{grid-template-columns:auto auto}}
 #paneel{background:var(--vel);padding-bottom:env(safe-area-inset-bottom);border-top:4px solid var(--geel)}
 #inhoud{padding:0 12px 6px;max-height:52dvh;overflow:auto;transition:height .2s}
 #inhoud.sleept{transition:none;overflow:hidden}

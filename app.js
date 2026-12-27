@@ -170,6 +170,24 @@ function paneel() {
   zetPaneel(!opslag.lees('dicht'));
 }
 
+/* ---------- volledig scherm ---------- */
+// Verbergt het paneel en, waar de browser dat kan, ook de adresbalk en statusbalk.
+function volledig() {
+  const R = document.documentElement, zet = aan => {
+    document.body.classList.toggle('vol', aan); $('vol').setAttribute('aria-pressed', aan);
+    $('vol').setAttribute('aria-label', aan ? 'Volledig scherm sluiten' : 'Volledig scherm');
+  };
+  $('vol').onclick = async () => {
+    const aan = !document.body.classList.contains('vol'); zet(aan);
+    try {
+      if (aan) await R.requestFullscreen?.({ navigationUI: 'hide' });
+      else if (document.fullscreenElement) await document.exitFullscreen();
+    } catch { /* browser staat het niet toe: dan alleen zonder paneel */ }
+  };
+  // ook sluiten met de terugknop of het terugveeggebaar
+  document.addEventListener('fullscreenchange', () => zet(!!document.fullscreenElement));
+}
+
 /* ---------- scherm ---------- */
 function leeftijd(t) {
   const m = Math.floor((Date.now() - t) / MIN);
@@ -227,8 +245,8 @@ function lijst() {
   $('deel').classList.toggle('aan', delen);
   const aan = klanten.filter(k => k.werkt).length;
   $('net').textContent = aan ? 'Verbonden.' : navigator.onLine === false ? 'Geen internet.' : 'Verbinden…';
-  const n = D.mensen.filter((_, i) => stand[i]?.la !== undefined).length;
-  $('kort').textContent = gpsFout ? 'Je locatie delen lukt niet' : (n ? `${n} van ${D.mensen.length} op de kaart` : 'Niemand deelt nu') + (delen || (ik !== null && otAan(ik)) ? ' · jij deelt' : '');
+  const deelt = D.mensen.filter((_, i) => stand[i]?.la !== undefined).length, n = D.mensen.filter((_, i) => stand[i]?.xy).length;
+  $('kort').textContent = gpsFout ? 'Je locatie delen lukt niet' : (deelt ? `${n} van ${D.mensen.length} op de kaart` + (deelt > n ? ` · ${deelt - n} erbuiten` : '') : 'Niemand deelt nu') + (delen || (ik !== null && otAan(ik)) ? ' · jij deelt' : '');
   let m = gpsFout;
   if (!m && delen && !laatst) m = 'Gps zoeken. Dit lukt het best buiten.';
   const app = ik !== null && otAan(ik), A = $('autoknop');
@@ -377,7 +395,7 @@ async function start() {
   }
   const w = opslag.lees('ik'); ik = w !== null && D.mensen[w] ? Number(w) : null;
   $('paneel').hidden = false;
-  paneel(); bediening(); ververs(); verbind();
+  paneel(); bediening(); volledig(); ververs(); verbind();
   $('deel').onclick = () => delen ? stopDelen() : startDelen();
   $('link').onclick = deelLink; $('wissel').onclick = kiesWie;
   $('autoknop').onclick = toonAuto; // Sluiten gaat via de browser zelf (method=dialog), dus ook als het script even stilstaat na het wisselen van app
