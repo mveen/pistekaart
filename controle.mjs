@@ -1,12 +1,32 @@
 // Test in een echte browser, op de live pagina, of beide doorgeefservers werken. Gebruikt alleen willekeurige testtekst.
 import { chromium } from 'playwright';
 import tls from 'node:tls';
+import crypto from 'node:crypto';
 const URL_ = 'https://mveen.github.io/pistekaart/', br = await chromium.launch(), p = await br.newPage({ bypassCSP: true });
 let r; for (let i = 0; i < 20; i++) { r = await p.goto(URL_).catch(() => null); if (r?.ok()) break; await new Promise(s => setTimeout(s, 10000)); }
 if (!r?.ok()) throw new Error('pagina niet bereikbaar');
 if (!await p.locator('#fout').isVisible()) throw new Error('melding zonder sleutel ontbreekt');
 let fout = 0;
-const servers = ['wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://test.mosquitto.org:8081/'];
+// 1. De live app met verzonnen personen en een wegwerpsleutel: twee telefoons via de echte servers
+{
+  const ikm = crypto.randomBytes(16), aes = Buffer.from(crypto.hkdfSync('sha256', ikm, Buffer.alloc(0), 'aes', 32));
+  const enc = (b, l) => { const iv = crypto.randomBytes(12), k = crypto.createCipheriv('aes-256-gcm', aes, iv); k.setAAD(Buffer.from(l)); return Buffer.concat([iv, k.update(b), k.final(), k.getAuthTag()]); };
+  const D = { lat0: 47, lon0: 10, X: [[0, 0]], W: [[0, 0], [500, 500], [100, 0], [0, -100]], plekken: [['Testhut', 0, 0]], pistes: [['1', 'Test', 'rood', [0, 0, 900, 900]]], liften: [['Testlift', [0, 0, 900, 0]]],
+    breed: 1000, hoog: 1000, straal: 60, einde: Date.now() + 1e8, servers: ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], mensen: [{ naam: 'Een', kleur: '#0a6b3d' }, { naam: 'Twee', kleur: '#c2185b' }] };
+  const tel = async i => {
+    const c = await br.newContext({ serviceWorkers: 'block', permissions: ['geolocation'], geolocation: { latitude: 47, longitude: 10, accuracy: 10 } }), q = await c.newPage();
+    await q.route('**/gegevens.bin', r => r.fulfill({ body: enc(Buffer.from(JSON.stringify(D)), 'gegevens.bin') }));
+    await q.route('**/kaart.bin', r => r.fulfill({ body: enc(Buffer.from('x'), 'kaart.bin') }));
+    await q.goto(URL_ + '#' + ikm.toString('base64url')); await q.click(`#namen button:nth-child(${i + 1})`); return q;
+  };
+  const a = await tel(0), b = await tel(1), rij = b.locator('#lijst li').first(), t0 = Date.now();
+  const wacht = async (tekst) => { for (let i = 0; i < 60; i++) { if ((await rij.innerText()).includes(tekst)) return true; await new Promise(s => setTimeout(s, 500)); } return false; };
+  await a.click('#deel'); const komt = await wacht('Bij Testhut'), ms = Date.now() - t0;
+  await a.click('#deel'); const weg = await wacht('Deelt nu geen');
+  console.log('live app: plek komt aan', komt, ms + ' ms, stoppen werkt', weg); if (!komt || !weg) fout++;
+}
+// 2. De servers los; alleen de hoofdserver moet werken, de reserve is een extra
+const servers = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 await Promise.all(servers.map(async url => {
   const uit = await p.evaluate(url => new Promise(klaar => {
     const id = () => 'pk' + Math.random().toString(16).slice(2, 14), o = { protocolVersion: 5, timerVariant: 'native', connectTimeout: 15000 };
@@ -23,10 +43,10 @@ await Promise.all(servers.map(async url => {
           setTimeout(() => klaar(nog ? 'FOUT: bericht niet verwijderd na afloop' : `goed, ${ms} ms, vervalt op tijd,${stap}`), 5000); }, 11000); });
     }); });
   }), url);
-  console.log(url, uit); if (uit.startsWith('FOUT')) fout++;
+  console.log(url, uit); if (uit.startsWith('FOUT') && url.includes('hivemq')) fout++;
 }));
 // OwnTracks gebruikt gewone mqtt met tls op poort 8883
-for (const host of ['broker.hivemq.com', 'mqtt.eclipseprojects.io']) await new Promise(k => {
+for (const host of ['broker.hivemq.com']) await new Promise(k => {
   const s = tls.connect({ host, port: 8883, servername: host, timeout: 15000 }, () => { console.log(host, '8883 tls goed'); s.destroy(); k(); });
   s.on('error', e => { console.log(host, '8883 FOUT', e.message); k(); }); s.on('timeout', () => { console.log(host, '8883 FOUT geen antwoord'); s.destroy(); k(); });
 });

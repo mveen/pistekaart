@@ -196,7 +196,7 @@ function lijst() {
   });
   $('deel').textContent = delen ? 'Stop met delen' : 'Deel mijn locatie';
   $('deel').classList.toggle('aan', delen);
-  const aan = klanten.filter(k => k.connected).length;
+  const aan = klanten.filter(k => k.werkt).length;
   $('net').textContent = aan ? 'Verbonden.' : navigator.onLine === false ? 'Geen internet.' : 'Verbinden…';
   let m = gpsFout;
   if (!m && delen && !laatst) m = 'Gps zoeken. Dit lukt het best buiten.';
@@ -242,8 +242,8 @@ function verbind() {
   klanten = D.servers.map(url => {
     const k = mqtt.connect(url, { protocolVersion: 5, clean: true, timerVariant: 'native', keepalive: 45, reconnectPeriod: 5000, connectTimeout: 15000, queueQoSZero: false,
       clientId: 'pk' + [...crypto.getRandomValues(new Uint8Array(9))].map(b => b.toString(16).padStart(2, '0')).join('') });
-    k.on('connect', () => { k.subscribe(`pk/${kamer}/+`, { qos: 1 }); if (laatsteBericht) stuurNaar(k); lijst(); });
-    k.on('message', ontvang); k.on('close', lijst); k.on('error', () => {});
+    k.on('connect', () => { k.subscribe(`pk/${kamer}/+`, { qos: 1 }, e => { k.werkt = !e; lijst(); }); if (laatsteBericht) stuurNaar(k); });
+    k.on('message', ontvang); k.on('close', () => { k.werkt = false; lijst(); }); k.on('error', () => {});
     return k;
   });
 }
