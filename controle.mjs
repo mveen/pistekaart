@@ -15,8 +15,8 @@ let fout = 0;
     breed: 1000, hoog: 1000, straal: 60, einde: Date.now() + 1e8, servers: ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], mensen: [{ naam: 'Een', kleur: '#0a6b3d' }, { naam: 'Twee', kleur: '#c2185b' }] };
   const tel = async (i, brw = br) => {
     const c = await brw.newContext({ serviceWorkers: 'block', permissions: ['geolocation'], geolocation: { latitude: 47, longitude: 10, accuracy: 10 } }), q = await c.newPage();
-    await q.route('**/gegevens.bin', r => r.fulfill({ body: enc(Buffer.from(JSON.stringify(D)), 'gegevens.bin') }));
-    await q.route('**/kaart.bin', r => r.fulfill({ body: enc(Buffer.from('x'), 'kaart.bin') }));
+    await q.route('**/gegevens2.bin', r => r.fulfill({ body: enc(Buffer.from(JSON.stringify(D)), 'gegevens2.bin') }));
+    await q.route('**/kaart2.bin', r => r.fulfill({ body: enc(Buffer.from('x'), 'kaart2.bin') }));
     await q.goto(URL_ + '#' + ikm.toString('base64url')); await q.click(`#namen button:nth-child(${i + 1})`); return q;
   };
   const a = await tel(0), b = await tel(1), rij = b.locator('#lijst li').first(), t0 = Date.now();
@@ -38,7 +38,7 @@ await Promise.all(servers.map(async url => {
   const uit = await p.evaluate(url => new Promise(klaar => {
     const id = () => 'pk' + Math.random().toString(16).slice(2, 14), o = { protocolVersion: 5, timerVariant: 'native', connectTimeout: 15000 };
     const t = 'pktest/' + id() + id(), tekst = id(), a = mqtt.connect(url, { ...o, clientId: id() }); const t0 = Date.now(); let stap = '';
-    setTimeout(() => klaar('FOUT: geen antwoord binnen 45 s ' + stap), 45000);
+    setTimeout(() => klaar('FOUT: geen antwoord binnen 90 s ' + stap), 90000);
     a.on('error', e => stap += ' ' + e.message); a.on('close', () => stap += ' dicht');
     a.on('connect', () => { stap += ` verbonden ${Date.now() - t0} ms`; a.publish(t, tekst, { qos: 1, retain: true, properties: { messageExpiryInterval: 7 } }, e => {
       if (e) return klaar('FOUT: ' + e.message);

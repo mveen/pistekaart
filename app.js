@@ -95,7 +95,7 @@ const v = { s: 1, x: 0, y: 0 };
 function grens() {
   const K = $('kaart'), b = K.clientWidth, h = K.clientHeight;
   const minS = Math.min(b / D.breed, h / D.hoog);
-  v.s = Math.max(minS, Math.min(3, v.s));
+  v.s = Math.max(minS, Math.min(4, v.s));
   const w = D.breed * v.s, g = D.hoog * v.s;
   v.x = w <= b ? (b - w) / 2 : Math.min(0, Math.max(b - w, v.x));
   v.y = g <= h ? (h - g) / 2 : Math.min(0, Math.max(h - g, v.y));
@@ -115,7 +115,7 @@ function toonAllen() {
   if (!p.length) { v.s = K.clientHeight / D.hoog; grens(); v.x = (K.clientWidth - D.breed * v.s) / 2; v.y = 0; grens(); return teken(); }
   const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  naar([(x0 + x1) / 2, (y0 + y1) / 2], Math.min(.8, (K.clientWidth - 130) / Math.max(1, x1 - x0), (K.clientHeight - 130) / Math.max(1, y1 - y0)));
+  naar([(x0 + x1) / 2, (y0 + y1) / 2], Math.min(1, (K.clientWidth - 130) / Math.max(1, x1 - x0), (K.clientHeight - 130) / Math.max(1, y1 - y0)));
 }
 function bediening() {
   const K = $('kaart'), vingers = new Map(); let vorig = null;
@@ -190,7 +190,7 @@ function tekenNu() {
     const sp = el('button', 'speld' + (Date.now() - o.s.t > OUD ? ' oud' : ''), o.p.naam);
     sp.style.setProperty('--k', o.p.kleur);
     const m = Math.floor((Date.now() - o.s.t) / MIN); if (m >= 2) sp.append(el('small', '', m < 60 ? m + ' min' : Math.floor(m / 60) + ' u'));
-    sp.onclick = () => { zelfBewogen = true; naar(o.s.xy, Math.max(.8, v.s)); };
+    sp.onclick = () => { zelfBewogen = true; naar(o.s.xy, Math.max(1, v.s)); };
     laag.append(halo, stip, sp); spelden.push({ o, sp });
   }
   // namen boven de stip; schuif omhoog zolang ze een andere naam raken
@@ -219,7 +219,7 @@ function lijst() {
     let waar = 'Deelt nu geen locatie';
     if (heeft) waar = s.tekst + (s.ac > 100 ? `, gps onnauwkeurig (±${rond(s.ac)})` : '') + (s.uit ? '. Gestopt met delen' : '');
     b.append(el('span', 'waar', waar));
-    b.disabled = !(s && s.xy); if (!b.disabled) b.onclick = () => { zelfBewogen = true; naar(s.xy, Math.max(.9, v.s)); };
+    b.disabled = !(s && s.xy); if (!b.disabled) b.onclick = () => { zelfBewogen = true; naar(s.xy, Math.max(1.15, v.s)); };
     li.append(b); ul.append(li);
     if (focus === String(i)) b.focus();
   });
@@ -370,7 +370,7 @@ async function start() {
   sleutelTekst = haalSleutel();
   if (!sleutelTekst) return fout();
   await maakSleutels(sleutelTekst);
-  try { D = JSON.parse(new TextDecoder().decode(await haal('gegevens.bin'))); }
+  try { D = JSON.parse(new TextDecoder().decode(await haal('gegevens2.bin'))); }
   catch (e) {
     if (e.name === 'OperationError') { opslag.zet('sleutel', null); return fout('Deze link klopt niet helemaal. Vraag de gezinslink opnieuw en open hem in zijn geheel.'); }
     return fout('De kaart kon niet laden. Controleer je internet en open de pagina opnieuw.');
@@ -398,7 +398,7 @@ async function start() {
     ververs();
   }, 15000);
   try {
-    const img = $('plaat'); img.src = URL.createObjectURL(new Blob([await haal('kaart.bin')], { type: 'image/webp' }));
+    const img = $('plaat'); img.src = URL.createObjectURL(new Blob([await haal('kaart2.bin')], { type: 'image/webp' }));
     await img.decode(); $('laden').hidden = true;
   } catch { $('laden').textContent = 'De tekening kon niet laden. De lijst hieronder werkt wel.'; }
 }
