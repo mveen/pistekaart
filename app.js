@@ -138,7 +138,34 @@ function bediening() {
   K.addEventListener('wheel', e => { e.preventDefault(); zelfBewogen = true; const r = K.getBoundingClientRect(); zoom(Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const mid = f => () => { zelfBewogen = true; zoom(f, K.clientWidth / 2, K.clientHeight / 2); };
   $('plus').onclick = mid(1.6); $('min').onclick = mid(1 / 1.6); $('allen').onclick = () => { zelfBewogen = false; toonAllen(); };
-  addEventListener('resize', () => { grens(); teken(); });
+  // verandert de ruimte (paneel open of dicht), houd dan hetzelfde stuk kaart in het midden
+  let b = K.clientWidth, h = K.clientHeight;
+  new ResizeObserver(() => {
+    v.x += (K.clientWidth - b) / 2; v.y += (K.clientHeight - h) / 2; b = K.clientWidth; h = K.clientHeight;
+    if (zelfBewogen) { grens(); teken(); } else toonAllen();
+  }).observe(K);
+}
+
+/* ---------- paneel open en dicht schuiven ---------- */
+function zetPaneel(open) {
+  const I = $('inhoud'); I.classList.remove('sleept');
+  I.style.visibility = open ? '' : 'hidden'; I.style.height = open ? '' : '0'; I.style.paddingBlock = open ? '' : '0';
+  $('greep').setAttribute('aria-expanded', open); $('greep').setAttribute('aria-label', open ? 'Paneel sluiten' : 'Paneel openen');
+  opslag.zet('dicht', open ? null : '1');
+}
+function paneel() {
+  const G = $('greep'), I = $('inhoud'); let s = null, gesleept = false;
+  const open = () => G.getAttribute('aria-expanded') === 'true';
+  G.addEventListener('pointerdown', e => { s = { y: e.clientY, h: I.offsetHeight, open: open() }; gesleept = false; try { G.setPointerCapture(e.pointerId); } catch {} });
+  G.addEventListener('pointermove', e => {
+    if (!s) return; const d = e.clientY - s.y; if (!gesleept && Math.abs(d) < 8) return;
+    gesleept = true; I.classList.add('sleept'); I.style.visibility = ''; I.style.paddingBlock = '0'; I.style.height = Math.max(0, s.h - d) + 'px';
+  });
+  const los = e => { if (!s) return; const d = e.clientY - s.y, was = s.open; s = null; if (gesleept) zetPaneel(Math.abs(d) < 40 ? was : d < 0); };
+  G.addEventListener('pointerup', los);
+  G.addEventListener('pointercancel', () => { if (s && gesleept) zetPaneel(s.open); s = null; });
+  G.addEventListener('click', () => { if (gesleept) { gesleept = false; return; } zetPaneel(!open()); });
+  zetPaneel(!opslag.lees('dicht'));
 }
 
 /* ---------- scherm ---------- */
@@ -198,6 +225,8 @@ function lijst() {
   $('deel').classList.toggle('aan', delen);
   const aan = klanten.filter(k => k.werkt).length;
   $('net').textContent = aan ? 'Verbonden.' : navigator.onLine === false ? 'Geen internet.' : 'Verbinden…';
+  const n = D.mensen.filter((_, i) => stand[i]?.la !== undefined).length;
+  $('kort').textContent = gpsFout ? 'Je locatie delen lukt niet' : (n ? `${n} van ${D.mensen.length} op de kaart` : 'Niemand deelt nu') + (delen ? ' · jij deelt' : '');
   let m = gpsFout;
   if (!m && delen && !laatst) m = 'Gps zoeken. Dit lukt het best buiten.';
   if (!m && delen) m = 'Je locatie wordt gedeeld zolang deze pagina open is en het scherm aan blijft. Scherm uit? Kies Automatisch delen.';
@@ -320,7 +349,11 @@ function fout(tekst) { $('laden').hidden = true; if (tekst) $('fouttekst').textC
 $('fout').addEventListener('cancel', e => e.preventDefault());
 $('wie').addEventListener('cancel', e => { if (ik === null) e.preventDefault(); });
 async function start() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // nieuwe versie klaar: één keer verversen; delen gaat daarna vanzelf verder
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   sleutelTekst = haalSleutel();
   if (!sleutelTekst) return fout();
   await maakSleutels(sleutelTekst);
@@ -331,7 +364,7 @@ async function start() {
   }
   const w = opslag.lees('ik'); ik = w !== null && D.mensen[w] ? Number(w) : null;
   $('paneel').hidden = false;
-  bediening(); ververs(); verbind();
+  paneel(); bediening(); ververs(); verbind();
   $('deel').onclick = () => delen ? stopDelen() : startDelen();
   $('link').onclick = deelLink; $('wissel').onclick = kiesWie;
   $('autoknop').onclick = toonAuto; $('autodicht').onclick = () => $('auto').close();

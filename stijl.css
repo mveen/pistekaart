@@ -21,7 +21,12 @@ svg.draad{position:absolute;inset:0;width:100%;height:100%}
 #zoom{z-index:5;position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));display:grid;gap:8px}
 #zoom button{min-width:48px;height:48px;padding:0 8px;background:#fff;font-size:22px;box-shadow:0 1px 4px #0005}
 #zoom #allen{font-size:15px}
-#paneel{background:var(--vel);padding:8px 12px calc(6px + env(safe-area-inset-bottom));max-height:56dvh;overflow:auto;border-top:4px solid var(--geel)}
+#paneel{background:var(--vel);padding-bottom:env(safe-area-inset-bottom);border-top:4px solid var(--geel)}
+#inhoud{padding:0 12px 6px;max-height:52dvh;overflow:auto;transition:height .2s}
+#inhoud.sleept{transition:none;overflow:hidden}
+#greep{display:grid;justify-items:center;gap:5px;width:100%;min-height:44px;padding:8px 12px;background:none;border-radius:0;touch-action:none;font-size:14.5px;font-weight:600}
+#greep i{width:44px;height:5px;border-radius:3px;background:#aab6c4}
+#greep:focus-visible{outline-offset:-3px}
 #lijst{list-style:none;margin:0;padding:0}
 #lijst button{display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;align-items:center;width:100%;min-height:50px;padding:5px 2px;background:none;border-radius:0;border-bottom:1px solid var(--lijn);text-align:left}
 #lijst i{width:14px;height:14px;border-radius:50%;background:var(--k)}
@@ -41,9 +46,10 @@ dialog::backdrop{background:#0b3a6fcc}
 dialog h1{margin:0 0 8px;font-size:24px}
 #namen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #namen button{min-height:60px;background:var(--k);color:#fff;font-weight:700;font-size:18px}
-@media(min-width:800px){body{flex-direction:row}#paneel{width:360px;max-height:none;border-top:0;border-left:4px solid var(--geel)}}
+@media(min-width:800px){body{flex-direction:row}#paneel{width:360px;overflow:auto;border-top:0;padding-top:8px}#greep{display:none}#inhoud{max-height:none;height:auto!important;visibility:visible!important}#paneel{border-left:4px solid var(--geel)}}
 #autoknop{width:100%;margin-top:4px;font-size:15px}
 #auto{max-height:92dvh;overflow:auto;font-size:15.5px}
 #auto ol{padding-left:22px}#auto li{margin:8px 0}
 .stel{display:block;margin:8px 0;padding:12px;border-radius:10px;background:var(--blauw);color:#fff;font-weight:700;text-align:center;text-decoration:none}
 #autodicht{width:100%}
+@media(prefers-reduced-motion:reduce){#inhoud{transition:none}}
