@@ -1,5 +1,5 @@
 // Test in een echte browser, op de live pagina, of beide doorgeefservers werken. Gebruikt alleen willekeurige testtekst.
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
 import tls from 'node:tls';
 import crypto from 'node:crypto';
 const URL_ = 'https://mveen.github.io/pistekaart/', br = await chromium.launch(), p = await br.newPage({ bypassCSP: true });
@@ -13,8 +13,8 @@ let fout = 0;
   const enc = (b, l) => { const iv = crypto.randomBytes(12), k = crypto.createCipheriv('aes-256-gcm', aes, iv); k.setAAD(Buffer.from(l)); return Buffer.concat([iv, k.update(b), k.final(), k.getAuthTag()]); };
   const D = { lat0: 47, lon0: 10, X: [[0, 0]], W: [[0, 0], [500, 500], [100, 0], [0, -100]], plekken: [['Testhut', 0, 0]], pistes: [['1', 'Test', 'rood', [0, 0, 900, 900]]], liften: [['Testlift', [0, 0, 900, 0]]],
     breed: 1000, hoog: 1000, straal: 60, einde: Date.now() + 1e8, servers: ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], mensen: [{ naam: 'Een', kleur: '#0a6b3d' }, { naam: 'Twee', kleur: '#c2185b' }] };
-  const tel = async i => {
-    const c = await br.newContext({ serviceWorkers: 'block', permissions: ['geolocation'], geolocation: { latitude: 47, longitude: 10, accuracy: 10 } }), q = await c.newPage();
+  const tel = async (i, brw = br) => {
+    const c = await brw.newContext({ serviceWorkers: 'block', permissions: ['geolocation'], geolocation: { latitude: 47, longitude: 10, accuracy: 10 } }), q = await c.newPage();
     await q.route('**/gegevens.bin', r => r.fulfill({ body: enc(Buffer.from(JSON.stringify(D)), 'gegevens.bin') }));
     await q.route('**/kaart.bin', r => r.fulfill({ body: enc(Buffer.from('x'), 'kaart.bin') }));
     await q.goto(URL_ + '#' + ikm.toString('base64url')); await q.click(`#namen button:nth-child(${i + 1})`); return q;
@@ -24,6 +24,13 @@ let fout = 0;
   await a.click('#deel'); const komt = await wacht('Bij Testhut'), ms = Date.now() - t0;
   await a.click('#deel'); const weg = await wacht('Deelt nu geen');
   console.log('live app: plek komt aan', komt, ms + ' ms, stoppen werkt', weg); if (!komt || !weg) fout++;
+  // het venster Automatisch delen in Firefox: tik op de OwnTracks-link en sluit daarna
+  const ff = await firefox.launch(), f = await tel(0, ff);
+  await f.click('#autoknop'); await f.click('#otstel', { noWaitAfter: true }); await f.waitForTimeout(1500);
+  const vanzelf = !(await f.locator('#auto').isVisible());
+  await f.click('#autoknop'); await f.click('#autodicht'); const knop = !(await f.locator('#auto').isVisible());
+  console.log('live app Firefox: venster sluit vanzelf', vanzelf, 'en met knop', knop); if (!vanzelf || !knop) fout++;
+  await ff.close();
 }
 // 2. De servers los; alleen de hoofdserver moet werken, de reserve is een extra
 const servers = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];

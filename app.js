@@ -367,7 +367,9 @@ async function start() {
   paneel(); bediening(); ververs(); verbind();
   $('deel').onclick = () => delen ? stopDelen() : startDelen();
   $('link').onclick = deelLink; $('wissel').onclick = kiesWie;
-  $('autoknop').onclick = toonAuto; $('autodicht').onclick = () => $('auto').close();
+  $('autoknop').onclick = toonAuto; // Sluiten gaat via de browser zelf (method=dialog), dus ook als het script even stilstaat na het wisselen van app
+  $('auto').addEventListener('click', e => { if (e.target === $('auto')) $('auto').close(); });
+  $('otstel').addEventListener('click', () => setTimeout(() => $('auto').close(), 300));
   if (ik === null) kiesWie();
   if (opslag.lees('delen') && ik !== null) startDelen();
   document.addEventListener('visibilitychange', () => {
